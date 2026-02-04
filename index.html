@@ -1,0 +1,798 @@
+َ<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flores - Premium Financial System</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #10b981; 
+            --gold: #d4af37;
+            --third-gen: #3b82f6;
+            --bg: #f8fafc;
+            --white: #ffffff;
+            --gray: #64748b;
+            --danger: #ef4444;
+            --telegram: #0088cc;
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.06);
+            --premium-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        body {
+            margin: 0; font-family: 'Cairo', sans-serif;
+            background: var(--bg); color: var(--primary);
+            overflow-x: hidden; touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- Global UI Components --- */
+        .custom-alert {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+            background: white; padding: 25px; border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            z-index: 9999; text-align: center; display: none; width: 85%; max-width: 320px; transition: 0.3s;
+        }
+        .custom-alert.active { display: block; transform: translate(-50%, -50%) scale(1); }
+        .alert-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 9998; display: none; backdrop-filter: blur(5px); }
+
+        /* مكافأة الترحيب الأنيقة */
+        .reward-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 85%; max-width: 340px; background: white; border-radius: 30px;
+            padding: 30px; text-align: center; z-index: 10002; display: none;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 2px solid #f1f5f9;
+        }
+        .reward-icon-box {
+            width: 80px; height: 80px; background: #fffbeb; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px; color: var(--gold); font-size: 35px;
+            box-shadow: 0 10px 20px rgba(212, 175, 55, 0.2);
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .main-header {
+            position: fixed; top: 0; right: 0; width: 100%; height: 70px;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
+            display: none; align-items: center; padding: 0 20px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.03); z-index: 1000; box-sizing: border-box;
+        }
+        .header-brand { display: flex; align-items: center; gap: 12px; }
+        .header-brand img { width: 40px; height: 40px; border-radius: 12px; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 75px;
+            background: var(--white); display: none; grid-template-columns: repeat(4, 1fr);
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.04); z-index: 1000;
+            border-radius: 25px 25px 0 0;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; cursor: pointer; font-size: 11px; transition: 0.3s; }
+        .nav-item i { font-size: 20px; margin-bottom: 5px; }
+        .nav-item.active { color: var(--accent); font-weight: 800; }
+
+        .page-content { display: none; padding: 90px 20px 110px; min-height: 100vh; box-sizing: border-box; }
+
+        /* --- Auth Section --- */
+        .auth-wrapper { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #fff; padding: 20px; }
+        .container { background: var(--white); padding: 40px 25px; border-radius: 35px; box-shadow: 0 20px 50px rgba(0,0,0,0.05); width: 100%; max-width: 380px; text-align: center; border: 1px solid #f1f5f9; }
+        .input-group { position: relative; margin-bottom: 15px; text-align: right; }
+        .input-group i { position: absolute; right: 18px; top: 18px; color: var(--accent); z-index: 10; }
+        input { width: 100%; padding: 16px 45px 16px 20px; border: 1.5px solid #f1f5f9; border-radius: 18px; box-sizing: border-box; text-align: right; font-family: 'Cairo'; background: #f8fafc; outline: none; transition: 0.3s; font-weight: 600; color: var(--primary); }
+        input:focus { border-color: var(--accent); background: #fff; }
+        input:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+
+        /* --- Balance Cards --- */
+        .balance-card { 
+            background: var(--premium-gradient); color: white; padding: 25px; border-radius: 30px; 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; 
+            box-shadow: 0 15px 35px rgba(15, 23, 42, 0.25);
+        }
+        .balance-item { text-align: center; }
+        .balance-value { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+        .balance-btn { background: rgba(255,255,255,0.12); padding: 10px; border-radius: 15px; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(255,255,255,0.15); transition: 0.2s; }
+        .balance-btn:active { transform: scale(0.95); }
+
+        /* --- Active Plan Card --- */
+        .active-plan-container {
+            background: radial-gradient(circle at top right, #334155, #0f172a);
+            border-radius: 28px; padding: 25px; margin-bottom: 25px;
+            color: white; position: relative; overflow: hidden;
+            box-shadow: var(--card-shadow); display: none; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .active-plan-container::after {
+            content: '\f521'; font-family: 'Font Awesome 5 Free'; font-weight: 900;
+            position: absolute; right: -20px; bottom: -30px; font-size: 140px;
+            color: rgba(255,255,255,0.03); transform: rotate(-15deg);
+        }
+        .plan-badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .active-badge { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 10px; font-weight: 800; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .plan-title-large { font-size: 20px; font-weight: 900; color: #fbbf24; text-shadow: 0 2px 10px rgba(251, 191, 36, 0.2); margin-bottom: 5px; }
+        .plan-expiry { font-size: 11px; color: #94a3b8; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+
+        /* --- Tasks Card --- */
+        .tasks-modern-card {
+            background: #fff; border-radius: 28px; padding: 20px; margin-bottom: 25px;
+            box-shadow: var(--card-shadow); border: 1px solid #f1f5f9; display: none;
+            flex-direction: column;
+        }
+        .task-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .task-info h4 { margin: 0; font-size: 16px; font-weight: 900; }
+        .task-info p { margin: 3px 0 0; font-size: 11px; color: var(--gray); }
+        .task-counter-box {
+            background: #f0fdf4; color: var(--accent); padding: 8px 18px;
+            border-radius: 14px; text-align: center; border: 1px solid #dcfce7;
+        }
+        .counter-val { font-size: 18px; font-weight: 900; line-height: 1; }
+        .counter-lbl { font-size: 9px; font-weight: 700; opacity: 0.8; }
+        
+        .play-action-area { display: flex; justify-content: center; align-items: center; margin-bottom: 10px; }
+        .play-pulse-btn {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white; border: none; font-size: 24px; cursor: pointer;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+            display: flex; align-items: center; justify-content: center;
+            animation: pulse-green 2s infinite; transition: 0.3s;
+        }
+        .play-pulse-btn:active { transform: scale(0.95); animation: none; }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .timer-box-modern {
+            background: #fef2f2; border: 1px solid #fee2e2; border-radius: 16px;
+            padding: 15px; text-align: center; display: none;
+        }
+        .timer-val { color: var(--danger); font-size: 20px; font-weight: 900; letter-spacing: 1px; }
+
+        /* --- Team UI --- */
+        .manager-card {
+            background: #fff; border-radius: 25px; padding: 20px; margin-bottom: 20px;
+            border: 1px solid #eef2f6; box-shadow: var(--card-shadow);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .manager-link {
+            display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; width: 100%;
+        }
+        .manager-icon-box {
+            width: 50px; height: 50px; background: #e0f2fe; border-radius: 15px;
+            display: flex; align-items: center; justify-content: center; color: var(--telegram); font-size: 24px;
+        }
+
+        .invite-card {
+            background: #fff; border-radius: 25px; padding: 20px; margin-bottom: 20px;
+            border: 1px solid #eef2f6; box-shadow: var(--card-shadow);
+        }
+        .invite-box {
+            background: #f8fafc; border: 1.5px dashed var(--accent); border-radius: 15px;
+            padding: 12px; margin-top: 10px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .invite-link-text { font-size: 10px; color: var(--gray); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; flex: 1; margin-left: 10px; }
+
+        .team-total-card { 
+            background: #fff; border-radius: 25px; padding: 25px 20px; margin-bottom: 20px; 
+            border: 1px solid #eef2f6; box-shadow: var(--card-shadow); text-align: center;
+            position: relative; overflow: hidden;
+        }
+        .team-total-label { font-size: 12px; color: var(--gray); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
+        .team-total-value { font-size: 32px; font-weight: 900; color: var(--accent); }
+
+        .gen-card { background: #fff; border-radius: 25px; padding: 20px; margin-bottom: 15px; box-shadow: var(--card-shadow); border-right: 6px solid var(--accent); }
+        .gen-stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .gen-stat-item { text-align: center; background: #f8fafc; padding: 10px 5px; border-radius: 12px; border: 1px solid #eee; }
+        .gen-stat-val { font-size: 14px; font-weight: 800; color: var(--accent); display: block; }
+        .gen-stat-lbl { font-size: 9px; color: var(--gray); font-weight: 600; }
+
+        /* --- Investment Cards --- */
+        .vip-buy-card { 
+            background: var(--white); border-radius: 28px; padding: 25px; margin-bottom: 20px; 
+            border: 1px solid #eef2f6; position: relative; overflow: hidden; box-shadow: var(--card-shadow);
+        }
+        .vip-buy-card::before { content: ''; position: absolute; top: 0; right: 0; width: 100%; height: 5px; background: linear-gradient(to left, var(--gold), #fef3c7); }
+        .vip-buy-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .vip-buy-price { background: #fffbeb; color: var(--gold); padding: 6px 15px; border-radius: 12px; font-size: 22px; font-weight: 900; }
+        .vip-buy-features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .vip-buy-item { background: #f8fafc; padding: 12px; border-radius: 16px; color: var(--gray); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+
+        /* --- Notifications --- */
+        .notif-item {
+            background: white; border-radius: 20px; padding: 15px; margin-bottom: 12px;
+            display: flex; align-items: center; gap: 15px; border: 1px solid #f1f5f9; box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+        .notif-icon { width: 45px; height: 45px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .notif-info { flex: 1; }
+        .notif-title { font-weight: 800; font-size: 14px; margin-bottom: 2px; }
+        .notif-time { font-size: 10px; color: var(--gray); }
+        .notif-amt { font-weight: 800; color: var(--accent); }
+
+        /* --- Sheets & Modals --- */
+        .sheet-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.4); display: none; justify-content: center; align-items: flex-end; z-index: 2000; backdrop-filter: blur(8px); }
+        .sheet-content { background: white; width: 100%; padding: 45px 25px 30px; border-radius: 35px 35px 0 0; text-align: right; box-sizing: border-box; max-height: 90vh; overflow-y: auto; position: relative; }
+        .close-sheet { position: absolute; left: 20px; top: 20px; width: 35px; height: 35px; background: #f1f5f9; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gray); z-index: 2001; }
+
+        .option-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+        .net-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        .option-item { padding: 14px; border: 2px solid #f1f5f9; border-radius: 14px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 800; background: #fdfdfd; transition: 0.2s; }
+        .option-item.selected { border-color: var(--accent); background: #f0fdf4; color: var(--accent); transform: scale(1.02); }
+
+        .btn-action { width: 100%; padding: 18px; background: var(--primary); color: white; border: none; border-radius: 20px; cursor: pointer; font-family: 'Cairo'; font-weight: 700; margin-top: 15px; font-size: 16px; transition: 0.3s; }
+
+        /* --- Account Card --- */
+        .account-card { background: #fff; border-radius: 30px; padding: 30px 20px; box-shadow: var(--card-shadow); text-align: center; border: 1px solid #f1f5f9; }
+        .profile-img-container { width: 90px; height: 90px; margin: 0 auto 15px; border-radius: 50%; overflow: hidden; border: 3px solid var(--accent); }
+        .profile-img-container img { width: 100%; height: 100%; object-fit: cover; }
+        .acc-menu-item { display: flex; align-items: center; justify-content: space-between; padding: 18px; background: #f8fafc; border-radius: 20px; margin-top: 12px; cursor: pointer; transition: 0.2s; }
+
+        /* --- Ad Modal --- */
+        .ad-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 10000; display: none; flex-direction: column; justify-content: center; align-items: center; }
+        #ad-video-player { width: 100%; max-height: 80vh; }
+        .btn-claim { position: absolute; bottom: 80px; background: var(--accent); color: white; border: none; padding: 16px 45px; border-radius: 35px; display: none; font-weight: 800; font-family: 'Cairo'; cursor: pointer; z-index: 10001; }
+    </style>
+</head>
+<body>
+
+<div class="alert-overlay" id="alert-overlay"></div>
+<div class="custom-alert" id="custom-alert">
+    <i class="fas fa-check-circle" id="alert-icon" style="font-size: 45px; color: var(--accent); margin-bottom: 20px;"></i>
+    <p id="alert-msg" style="font-weight: 800;"></p>
+    <button class="btn-action" style="margin: 0; padding: 12px;" onclick="closeAlert()">فهمت</button>
+</div>
+
+<div class="reward-modal" id="welcome-reward-modal">
+    <div class="reward-icon-box"><i class="fas fa-gift"></i></div>
+    <h2 style="font-weight: 900; margin-bottom: 10px;">مبروك!</h2>
+    <p style="font-size: 14px; color: var(--gray); line-height: 1.6; margin-bottom: 25px;">
+        لقد حصلت على مكافأة من شركة <span style="color: var(--primary); font-weight: 800;">Flores</span> الإعلانية بقيمة <span style="color: var(--accent); font-weight: 900; font-size: 18px;">5$</span> ترحيباً بانضمامك إلينا.
+    </p>
+    <button class="btn-action" style="background: var(--accent); box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);" onclick="claimWelcomeBonus()">
+        جمع المكافأة <i class="fas fa-coins" style="margin-right: 8px;"></i>
+    </button>
+</div>
+
+<div class="ad-modal" id="ad-modal">
+    <div id="ad-timer-text" style="position: absolute; top: 50px; right: 20px; background: rgba(0,0,0,0.6); color: white; padding: 10px 20px; border-radius: 25px; font-size: 13px;">انتظر 10 ثواني...</div>
+    <button class="btn-claim" id="btn-claim" onclick="finishAd()">جمع الأرباح <i class="fas fa-coins"></i></button>
+    <video id="ad-video-player" playsinline></video>
+</div>
+
+<header id="app-header" class="main-header">
+    <div class="header-brand">
+        <img src="https://i.ibb.co/LhkZyD2c/1770001935153.jpg" alt="Logo">
+        <span style="font-weight: 800; font-size: 22px;">Flores</span>
+    </div>
+</header>
+
+<div class="auth-wrapper" id="auth-section">
+    <div class="container">
+        <img src="https://i.ibb.co/LhkZyD2c/1770001935153.jpg" width="95" style="border-radius:25px; margin-bottom:25px;">
+        <h2 style="font-weight: 800; margin-bottom: 35px;">دخول النظام</h2>
+        <div id="login-fields">
+            <div class="input-group"><i class="fas fa-at"></i><input type="email" id="login-email" placeholder="البريد الإلكتروني"></div>
+            <div class="input-group"><i class="fas fa-key"></i><input type="password" id="login-pass" placeholder="كلمة المرور"></div>
+            <button class="btn-action" onclick="handleLogin()">دخول آمن</button>
+            <p onclick="toggleAuth()" style="font-size:13px; margin-top:30px; cursor:pointer;">جديد؟ <span style="color:var(--accent); font-weight:800;">إنشاء حساب</span></p>
+        </div>
+        <div id="register-fields" style="display:none;">
+            <div class="input-group"><i class="fas fa-envelope"></i><input type="email" id="reg-email" placeholder="البريد الإلكتروني"></div>
+            <div class="input-group"><i class="fas fa-lock"></i><input type="password" id="reg-pass" placeholder="كلمة المرور"></div>
+            <div class="input-group"><i class="fas fa-user-lock" style="color: var(--gold);"></i><input type="password" id="reg-security" placeholder="كلمة مرور السحب الأمنية"></div>
+            <div class="input-group"><i class="fas fa-id-card"></i><input type="text" id="reg-invite" placeholder="كود الدعوة"></div>
+            <button class="btn-action" onclick="handleRegister()">تسجيل الآن</button>
+            <p onclick="toggleAuth()" style="font-size:13px; margin-top:30px; cursor:pointer;">لديك حساب؟ <span style="color:var(--accent); font-weight:800;">دخول</span></p>
+        </div>
+    </div>
+</div>
+
+<main id="main-content" class="page-content">
+    <div id="section-home">
+        <div class="balance-card">
+            <div class="balance-item">
+                <div style="font-size:10px; opacity:0.8; margin-bottom:5px;">رصيد الاستثمار</div>
+                <div class="balance-value" id="invest-balance">0.00$</div>
+                <div class="balance-btn" onclick="openSheet('recharge')"><i class="fas fa-plus-circle"></i> تعبئة</div>
+            </div>
+            <div class="balance-item">
+                <div style="font-size:10px; opacity:0.8; margin-bottom:5px;">رصيد الأصول</div>
+                <div class="balance-value" id="assets-balance">0.00$</div>
+                <div class="balance-btn" onclick="openSheet('withdraw')"><i class="fas fa-wallet"></i> سحب</div>
+            </div>
+        </div>
+
+        <div id="active-plan-card" class="active-plan-container">
+            <div class="plan-badge-row">
+                <div style="font-weight:700; font-size:14px; opacity:0.9;"><i class="fas fa-crown"></i> الباقة الحالية</div>
+                <div class="active-badge">نشط الآن</div>
+            </div>
+            <div id="active-plan-name" class="plan-title-large">الباقة</div>
+            <div class="plan-expiry"><i class="far fa-clock"></i> ينتهي العقد تلقائياً بعد 180 يوم</div>
+        </div>
+
+        <div id="ad-status-card" class="tasks-modern-card">
+            <div class="task-header-row">
+                <div class="task-info">
+                    <h4>المهام اليومية</h4>
+                    <p>أكمل المهام لربح العائد اليومي</p>
+                </div>
+                <div class="task-counter-box">
+                    <div class="counter-val" id="remaining-ads">0</div>
+                    <div class="counter-lbl">متبقي</div>
+                </div>
+            </div>
+            
+            <div class="play-action-area" id="play-area">
+                <button class="play-pulse-btn" onclick="startWatchingAd()">
+                    <i class="fas fa-play"></i>
+                </button>
+            </div>
+
+            <div id="timer-container" class="timer-box-modern">
+                <div style="font-size:11px; color:var(--gray); margin-bottom:5px; font-weight:700;">المهمة القادمة بعد:</div>
+                <div id="countdown-timer" class="timer-val">00:00:00</div>
+            </div>
+        </div>
+
+        <div class="manager-card">
+            <a href="https://t.me/FloresPr" class="manager-link" target="_blank">
+                <div class="manager-icon-box"><i class="fab fa-telegram-plane"></i></div>
+                <div>
+                    <div style="font-weight:800; font-size:14px;">المدير الخاص بك</div>
+                    <div style="font-size:12px; color:var(--telegram); font-weight:700;">@FloresPr</div>
+                </div>
+                <i class="fas fa-external-link-alt" style="margin-right:auto; font-size:14px; color:#cbd5e1;"></i>
+            </a>
+        </div>
+    </div>
+
+    <div id="section-invest" style="display:none;">
+        <h3 style="font-weight:800; margin-bottom:25px;">باقات الاستثمار المتميزة</h3>
+        <div id="plans-container"></div>
+    </div>
+
+    <div id="section-team" style="display:none;">
+        <h3 style="font-weight:800; margin-bottom:20px;">مركز إدارة الفريق</h3>
+        <div class="invite-card">
+            <div style="font-weight:800; font-size:14px;">رابط الدعوة الخاص بك</div>
+            <div class="invite-box">
+                <span class="invite-link-text" id="invite-link-display">تحميل...</span>
+                <i class="fas fa-copy" style="color:var(--accent); cursor:pointer;" onclick="copyInviteLink()"></i>
+            </div>
+        </div>
+
+        <div class="team-total-card">
+            <span class="team-total-label"><i class="fas fa-chart-pie" style="color:var(--accent);"></i> إجمالي رصيد فريقك</span>
+            <span class="team-total-value" id="team-grand-total">0.00$</span>
+        </div>
+
+        <div class="gen-card">
+            <div style="font-weight:800;">الجيل الأول <i class="fas fa-users" style="color:var(--accent); float:left;"></i></div>
+            <div class="gen-stats-grid">
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g1-reg">0</span><span class="gen-stat-lbl">مسجل</span></div>
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g1-act">0</span><span class="gen-stat-lbl">صالح</span></div>
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g1-profit">0.00</span><span class="gen-stat-lbl">ربح اليوم</span></div>
+            </div>
+        </div>
+        <div class="gen-card" style="border-right-color: var(--gold);">
+            <div style="font-weight:800;">الجيل الثاني <i class="fas fa-user-friends" style="color:var(--gold); float:left;"></i></div>
+            <div class="gen-stats-grid">
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g2-reg">0</span><span class="gen-stat-lbl">مسجل</span></div>
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g2-act">0</span><span class="gen-stat-lbl">صالح</span></div>
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g2-profit">0.00</span><span class="gen-stat-lbl">ربح اليوم</span></div>
+            </div>
+        </div>
+        <div class="gen-card" style="border-right-color: var(--third-gen);">
+            <div style="font-weight:800;">الجيل الثالث <i class="fas fa-sitemap" style="color:var(--third-gen); float:left;"></i></div>
+            <div class="gen-stats-grid">
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g3-reg">0</span><span class="gen-stat-lbl">مسجل</span></div>
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g3-act">0</span><span class="gen-stat-lbl">صالح</span></div>
+                <div class="gen-stat-item"><span class="gen-stat-val" id="g3-profit">0.00</span><span class="gen-stat-lbl">ربح اليوم</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-account" style="display:none;">
+        <h3 style="font-weight:800; margin-bottom:20px;">حسابي الشخصي</h3>
+        <div class="account-card">
+            <div class="profile-img-container"><img src="https://i.ibb.co/LhkZyD2c/1770001935153.jpg" alt="Profile"></div>
+            <div id="user-email-display" style="font-weight: 800;">loading@email.com</div>
+            <div class="acc-menu-item" onclick="switchTab('notifications', this)">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <i class="fas fa-envelope-open-text" style="color:var(--accent); font-size:20px;"></i>
+                    <span style="font-weight:800;">الرسائل والإشعارات</span>
+                </div>
+                <i class="fas fa-chevron-left" style="font-size:12px; color:#cbd5e1;"></i>
+            </div>
+            <div class="acc-menu-item" onclick="openSheet('password')">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <i class="fas fa-user-shield" style="color:var(--gold); font-size:20px;"></i>
+                    <span style="font-weight:800;">تغيير كلمة المرور</span>
+                </div>
+                <i class="fas fa-chevron-left" style="font-size:12px; color:#cbd5e1;"></i>
+            </div>
+            <button class="btn-action" style="background:var(--danger); margin-top:35px; width: 85%;" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <div id="section-notifications" style="display:none;">
+        <div style="display:flex; align-items:center; gap:15px; margin-bottom:25px;">
+            <i class="fas fa-arrow-right" onclick="switchTab('account', document.getElementById('nav-account'))" style="cursor:pointer; font-size:18px;"></i>
+            <h3 style="font-weight:800; margin:0;">مركز الرسائل</h3>
+        </div>
+        <div id="notif-list">
+            <p style="text-align:center; color:var(--gray); margin-top:50px;">لا توجد رسائل حالياً</p>
+        </div>
+    </div>
+</main>
+
+<nav id="bottom-nav" class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="switchTab('home', this)"><i class="fas fa-home"></i><span>الرئيسية</span></div>
+    <div class="nav-item" id="nav-invest" onclick="switchTab('invest', this)"><i class="fas fa-gem"></i><span>الباقات</span></div>
+    <div class="nav-item" id="nav-team" onclick="switchTab('team', this)"><i class="fas fa-users"></i><span>الفريق</span></div>
+    <div class="nav-item" id="nav-account" onclick="switchTab('account', this)"><i class="fas fa-user-circle"></i><span>حسابي</span></div>
+</nav>
+
+<div class="sheet-overlay" id="recharge-overlay" onclick="closeSheet('recharge')">
+    <div class="sheet-content" onclick="event.stopPropagation()">
+        <i class="fas fa-times close-sheet" onclick="closeSheet('recharge')"></i>
+        <h3 style="text-align:center; font-weight:900;">شحن رصيد الاستثمار</h3>
+        <div class="option-grid">
+            <div class="option-item" onclick="selRcgAmt(this, 35)">35$</div>
+            <div class="option-item" onclick="selRcgAmt(this, 70)">70$</div>
+            <div class="option-item" onclick="selRcgAmt(this, 95)">95$</div>
+            <div class="option-item" onclick="selRcgAmt(this, 120)">120$</div>
+            <div class="option-item" onclick="selRcgAmt(this, 200)">200$</div>
+            <div class="option-item" onclick="selRcgAmt(this, 300)">300$</div>
+        </div>
+        <div class="net-grid">
+            <div class="option-item" onclick="selRcgNet('BEP20', this)">USDT-BEP20</div>
+            <div class="option-item" onclick="selRcgNet('TRC20', this)">USDT-TRC20</div>
+        </div>
+        <div id="rcg-address-box" style="display:none; background:#f8fafc; padding:18px; border:2px dashed var(--accent); border-radius:20px; text-align:center; font-size:12px; font-weight:800; margin-top:10px;" onclick="copyWallet()"></div>
+        <div style="margin-top:20px; border:2px dashed #cbd5e1; padding:25px; text-align:center; border-radius:22px; cursor: pointer;" onclick="document.getElementById('rcg-file').click()">
+            <p id="rcg-text" style="font-weight:bold; font-size:13px; color: var(--gray);">رفع إيصال التحويل</p>
+            <input type="file" id="rcg-file" style="display:none;" accept="image/*" onchange="prevImg(this)">
+            <img id="rcg-preview" style="width:100%; display:none; border-radius:15px; margin-top:15px;">
+        </div>
+        <button class="btn-action" style="background:var(--accent);" onclick="confirmRcg()">إرسال للتعبئة</button>
+    </div>
+</div>
+
+<div class="sheet-overlay" id="withdraw-overlay" onclick="closeSheet('withdraw')">
+    <div class="sheet-content" onclick="event.stopPropagation()">
+        <i class="fas fa-times close-sheet" onclick="closeSheet('withdraw')"></i>
+        <h3 style="text-align:center; font-weight:900; margin-bottom:25px;">سحب رصيد الأصول</h3>
+        <div class="net-grid">
+            <div class="option-item" onclick="selWthNet('BEP20', this)">USDT-BEP20</div>
+            <div class="option-item" onclick="selWthNet('TRC20', this)">USDT-TRC20</div>
+        </div>
+        <div class="input-group"><i class="fas fa-wallet"></i><input type="text" id="wth-addr" placeholder="عنوان محفظتك"></div>
+        <div class="input-group"><i class="fas fa-dollar-sign"></i><input type="number" id="wth-amt" placeholder="المبلغ (الحد الأدنى 2$)"></div>
+        <div class="input-group"><i class="fas fa-lock" style="color: var(--gold);"></i><input type="password" id="wth-sec" placeholder="كلمة مرور السحب الأمنية"></div>
+        <button class="btn-action" style="background:var(--danger);" onclick="confirmWth()">تأكيد السحب الفوري</button>
+    </div>
+</div>
+
+<div class="sheet-overlay" id="password-overlay" onclick="closeSheet('password')">
+    <div class="sheet-content" onclick="event.stopPropagation()">
+        <i class="fas fa-times close-sheet" onclick="closeSheet('password')"></i>
+        <h3 style="text-align:center; font-weight:900; margin-bottom:20px;">الأمان وتعديل المرور</h3>
+        <div class="net-grid">
+            <div class="option-item selected" id="opt-pass-login" onclick="selPassType('login')">الدخول</div>
+            <div class="option-item" id="opt-pass-wth" onclick="selPassType('withdraw')">السحب</div>
+        </div>
+        <div class="input-group"><i class="fas fa-unlock-alt"></i><input type="password" id="old-pass" placeholder="كلمة المرور القديمة"></div>
+        <div class="input-group"><i class="fas fa-key"></i><input type="password" id="new-pass" placeholder="كلمة المرور الجديدة"></div>
+        <div class="input-group"><i class="fas fa-check-double"></i><input type="password" id="confirm-new-pass" placeholder="تأكيد كلمة المرور"></div>
+        <button class="btn-action" style="background:var(--primary);" onclick="mockUpdatePassword()">تحديث الأمان</button>
+    </div>
+</div>
+
+<script>
+    const BOT_TOKEN = "8054157750:AAHrGHV6wZjSG63uXmsjf2LjYBiC7jnp-6k";
+    const CHAT_ID = "6122027112";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAzhAwbbyYCkXRo8NI2zeDJyWNPVR_DcDQ",
+        authDomain: "flores-6921c.firebaseapp.com",
+        databaseURL: "https://flores-6921c-default-rtdb.firebaseio.com", 
+        projectId: "flores-6921c",
+        storageBucket: "flores-6921c.firebasestorage.app",
+        messagingSenderId: "727980164764",
+        appId: "1:727980164764:web:a0fbb5208d974e51bd0f59"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), database = firebase.database();
+    const WALLETS = { 'BEP20': '0xcba34b6d1921e743f11d6c2c8b9dde9736dfc1a8', 'TRC20': 'TTFrC8wJdabK5c2wGLMibHRfYd5cKLYVyx' };
+    const AD_VIDEOS = ["https://www.w3schools.com/html/mov_bbb.mp4", "https://www.w3schools.com/html/movie.mp4"];
+    
+    const plans = [
+        { name: "الباقة الاقتصادية", price: 35, profit: 2, ads: 3 },
+        { name: "الباقة البرونزية", price: 70, profit: 4.2, ads: 4 },
+        { name: "الباقة الفضية", price: 95, profit: 5.8, ads: 5 },
+        { name: "الباقة الذهبية", price: 120, profit: 7.5, ads: 6 },
+        { name: "الباقة البلاتينية", price: 200, profit: 13, ads: 8 },
+        { name: "الباقة الاحترافية", price: 300, profit: 20, ads: 10 }
+    ];
+
+    let userEmail = "", userData = {}, selRcgAmtVal = 0, selRcgNetVal = "", selWthNetVal = "", rcptBase64 = "", cdInterval, selectedPassType = 'login';
+
+    function showAlert(m) { document.getElementById('alert-msg').innerText = m; document.getElementById('alert-overlay').style.display = 'block'; document.getElementById('custom-alert').classList.add('active'); }
+    function closeAlert() { document.getElementById('alert-overlay').style.display = 'none'; document.getElementById('custom-alert').classList.remove('active'); }
+    function toggleAuth() { let r = document.getElementById('register-fields'), l = document.getElementById('login-fields'); r.style.display = r.style.display==='none'?'block':'none'; l.style.display = l.style.display==='none'?'block':'none'; }
+
+    async function handleLogin() {
+        const e = document.getElementById('login-email').value, p = document.getElementById('login-pass').value;
+        try { await auth.signInWithEmailAndPassword(e, p); userEmail = e; initApp(); } catch(err) { showAlert("البيانات غير صحيحة"); }
+    }
+
+    async function handleRegister() {
+        const e = document.getElementById('reg-email').value, p = document.getElementById('reg-pass').value, s = document.getElementById('reg-security').value, inv = document.getElementById('reg-invite').value;
+        if(!inv || s.length < 4) return showAlert("كود دعوة مطلوب");
+        try {
+            await auth.createUserWithEmailAndPassword(e, p);
+            const myCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            await database.ref('users/' + e.replace(/\./g, '_')).set({ 
+                email: e, investBalance: 0, assetsBalance: 0, adsCount: 0, securityCode: s, inviteCode: myCode, referredBy: inv, activePlan: null, lastCompletionTime: 0, teamInvested: 0, 
+                welcomeBonusClaimed: false, lastWithdrawalTime: 0, fixedWithdrawAddress: ""
+            });
+            userEmail = e; initApp();
+        } catch(err) { showAlert("فشل في التسجيل"); }
+    }
+
+    function initApp() {
+        document.getElementById('auth-section').style.display = 'none';
+        document.getElementById('app-header').style.display = 'flex';
+        document.getElementById('main-content').style.display = 'block';
+        document.getElementById('bottom-nav').style.display = 'grid';
+        document.getElementById('user-email-display').innerText = userEmail;
+        database.ref('users/' + userEmail.replace(/\./g, '_')).on('value', s => { userData = s.val() || {}; updateUI(); });
+    }
+
+    function updateUI() {
+        const iBal = parseFloat(userData.investBalance || 0);
+        const aBal = parseFloat(userData.assetsBalance || 0);
+        document.getElementById('invest-balance').innerText = iBal.toFixed(2) + "$";
+        document.getElementById('assets-balance').innerText = aBal.toFixed(2) + "$";
+
+        document.getElementById('team-grand-total').innerText = (parseFloat(userData.teamInvested || 0)).toFixed(2) + "$";
+
+        // فحص قفل العنوان
+        const addrInput = document.getElementById('wth-addr');
+        if(userData.fixedWithdrawAddress) {
+            addrInput.value = userData.fixedWithdrawAddress;
+            addrInput.disabled = true;
+        }
+
+        if(userData.welcomeBonusClaimed === false) {
+            document.getElementById('alert-overlay').style.display = 'block';
+            document.getElementById('welcome-reward-modal').style.display = 'block';
+        }
+
+        const baseUrl = window.location.origin + window.location.pathname;
+        const fullLink = `${baseUrl}?ref=${userData.inviteCode || ''}`;
+        document.getElementById('invite-link-display').innerText = fullLink;
+
+        if(userData.activePlan) { 
+            document.getElementById('active-plan-card').style.display = 'block'; 
+            document.getElementById('active-plan-name').innerText = userData.activePlan; 
+            document.getElementById('ad-status-card').style.display = 'flex'; 
+            handleAdTimer(); 
+        }
+        renderPlans();
+        updateTeamStats();
+        renderNotifications();
+    }
+
+    async function claimWelcomeBonus() {
+        const userRef = database.ref('users/' + userEmail.replace(/\./g, '_'));
+        await userRef.update({ investBalance: (parseFloat(userData.investBalance) || 0) + 5, welcomeBonusClaimed: true });
+        await addNotif('recharge', 5, "مكافأة ترحيبية من Flores");
+        document.getElementById('welcome-reward-modal').style.display = 'none';
+        document.getElementById('alert-overlay').style.display = 'none';
+        showAlert("تمت إضافة 5$ لرصيد الاستثمار بنجاح!");
+    }
+
+    function copyInviteLink() {
+        const link = document.getElementById('invite-link-display').innerText;
+        navigator.clipboard.writeText(link).then(() => showAlert("تم نسخ الرابط المدمج بكودك!"));
+    }
+
+    function renderPlans() {
+        const container = document.getElementById('plans-container');
+        container.innerHTML = plans.map(p => `
+            <div class="vip-buy-card">
+                <div class="vip-buy-header"><div style="font-weight:800;font-size:18px;">${p.name}</div><div class="vip-buy-price">${p.price}$</div></div>
+                <div class="vip-buy-features">
+                    <div class="vip-buy-item"><i class="fas fa-chart-line"></i> الربح اليومي<b>${p.profit}$</b></div>
+                    <div class="vip-buy-item"><i class="fas fa-play-circle"></i> المهام<b>${p.ads}</b></div>
+                    <div class="vip-buy-item"><i class="fas fa-history"></i> مدة العقد<b>180 يوم</b></div>
+                    <div class="vip-buy-item"><i class="fas fa-wallet"></i> إجمالي الربح<b>${(p.profit * 180).toFixed(0)}$</b></div>
+                </div>
+                <button class="btn-action" style="background:var(--primary);" onclick="buyPlan(${JSON.stringify(p).replace(/"/g, '&quot;')})">استثمار الآن</button>
+            </div>
+        `).join('');
+    }
+
+    async function addNotif(type, amt, title) {
+        const timestamp = new Date().toLocaleString('ar-EG');
+        const notifRef = database.ref('users/' + userEmail.replace(/\./g, '_') + '/notifications').push();
+        await notifRef.set({ type, amt, title, time: timestamp });
+    }
+
+    function renderNotifications() {
+        const list = document.getElementById('notif-list');
+        const notifs = userData.notifications ? Object.values(userData.notifications).reverse() : [];
+        if(notifs.length === 0) return;
+        list.innerHTML = notifs.map(n => {
+            let icon = 'fa-coins', color = 'var(--gold)', bg = '#fef3c7';
+            if(n.type==='recharge') { icon='fa-arrow-down'; color='var(--accent)'; bg='#f0fdf4'; }
+            if(n.type==='withdraw') { icon='fa-arrow-up'; color='var(--danger)'; bg='#fef2f2'; }
+            return `<div class="notif-item"><div class="notif-icon" style="background:${bg}; color:${color};"><i class="fas ${icon}"></i></div><div class="notif-info"><div class="notif-title">${n.title}</div><div class="notif-time">${n.time}</div></div><div class="notif-amt">${n.amt > 0 ? '+' : ''}${n.amt}$</div></div>`;
+        }).join('');
+    }
+
+    function selPassType(t) {
+        selectedPassType = t;
+        document.getElementById('opt-pass-login').classList.remove('selected');
+        document.getElementById('opt-pass-wth').classList.remove('selected');
+        document.getElementById('opt-pass-' + (t==='login'?'login':'wth')).classList.add('selected');
+    }
+
+    function mockUpdatePassword() {
+        const old = document.getElementById('old-pass').value, n1 = document.getElementById('new-pass').value, n2 = document.getElementById('confirm-new-pass').value;
+        if(!old || !n1 || !n2) return showAlert("أكمل البيانات");
+        if(n1 !== n2) return showAlert("كلمة المرور غير متطابقة");
+        showAlert("تم التحديث بنجاح!");
+        closeSheet('password');
+    }
+
+    async function buyPlan(p) {
+        if((userData.investBalance || 0) < p.price) return showAlert("رصيد الاستثمار غير كافٍ");
+        await database.ref('users/' + userEmail.replace(/\./g, '_')).update({
+            investBalance: userData.investBalance - p.price, adsCount: p.ads, initialAds: p.ads, currentDailyProfit: p.profit, activePlan: p.name, activePlanPrice: p.price, lastCompletionTime: 0
+        });
+        await addNotif('plan', p.price, `تفعيل ${p.name}`);
+        showAlert("تم تفعيل الباقة!");
+    }
+
+    function handleAdTimer() {
+        const playArea = document.getElementById('play-area'), tmr = document.getElementById('timer-container');
+        clearInterval(cdInterval);
+        if(userData.adsCount > 0) { 
+            playArea.style.display = 'flex'; 
+            tmr.style.display = 'none'; 
+            document.getElementById('remaining-ads').innerText = userData.adsCount; 
+        } else { 
+            playArea.style.display = 'none'; 
+            tmr.style.display = 'block'; 
+            document.getElementById('remaining-ads').innerText = "0"; 
+            const target = (userData.lastCompletionTime || 0) + (24 * 60 * 60 * 1000); 
+            startCD(target); 
+        }
+    }
+
+    function startCD(t) {
+        function tick() { const d = t - Date.now(); if(d <= 0) { database.ref('users/' + userEmail.replace(/\./g, '_')).update({ adsCount: userData.initialAds, lastCompletionTime: 0 }); return; }
+            const h = Math.floor(d/3600000).toString().padStart(2,'0'), m = Math.floor((d%3600000)/60000).toString().padStart(2,'0'), s = Math.floor((d%60000)/1000).toString().padStart(2,'0');
+            document.getElementById('countdown-timer').innerText = `${h}:${m}:${s}`;
+        } tick(); cdInterval = setInterval(tick, 1000);
+    }
+
+    function startWatchingAd() {
+        const modal = document.getElementById('ad-modal'), vid = document.getElementById('ad-video-player');
+        vid.src = AD_VIDEOS[Math.floor(Math.random() * AD_VIDEOS.length)];
+        modal.style.display = 'flex'; vid.play();
+        let s = 10; const txt = document.getElementById('ad-timer-text'), btn = document.getElementById('btn-claim');
+        const timer = setInterval(() => { s--; txt.innerText = `انتظر ${s} ثانية...`; if(s <= 0) { clearInterval(timer); txt.innerText = "مطالبة متاحة"; btn.style.display = 'block'; } }, 1000);
+    }
+
+    async function finishAd() {
+        document.getElementById('ad-video-player').pause(); 
+        document.getElementById('ad-modal').style.display = 'none';
+        document.getElementById('btn-claim').style.display = 'none';
+        const reward = parseFloat(userData.currentDailyProfit) / parseInt(userData.initialAds);
+        const updates = { adsCount: parseInt(userData.adsCount) - 1, assetsBalance: (parseFloat(userData.assetsBalance) || 0) + reward };
+        if(updates.adsCount === 0) {
+            updates.lastCompletionTime = Date.now();
+            if(userData.referredBy) {
+                const snap = await database.ref('users').once('value'), users = snap.val(), pPrice = parseFloat(userData.activePlanPrice || 0);
+                let g1 = Object.keys(users).find(k => users[k].inviteCode === userData.referredBy);
+                if(g1) { await database.ref('users/' + g1).update({ assetsBalance: (users[g1].assetsBalance || 0) + (pPrice * 0.0033) }); }
+            }
+        }
+        await database.ref('users/' + userEmail.replace(/\./g, '_')).update(updates);
+        await addNotif('reward', reward.toFixed(2), "أرباح مهام يومية");
+        showAlert(`تم الحصول على الأرباح!`);
+    }
+
+    function selRcgAmt(el, val) { document.querySelectorAll('#recharge-overlay .option-item').forEach(o => o.classList.remove('selected')); el.classList.add('selected'); selRcgAmtVal = val; }
+    function selRcgNet(net, el) { document.querySelectorAll('#recharge-overlay .net-grid .option-item').forEach(o => o.classList.remove('selected')); el.classList.add('selected'); selRcgNetVal = net; document.getElementById('rcg-address-box').style.display = 'block'; document.getElementById('rcg-address-box').innerText = WALLETS[net]; }
+    function selWthNet(net, el) { document.querySelectorAll('#withdraw-overlay .option-item').forEach(o => o.classList.remove('selected')); el.classList.add('selected'); selWthNetVal = net; }
+    function copyWallet() { navigator.clipboard.writeText(document.getElementById('rcg-address-box').innerText); showAlert("تم النسخ!"); }
+    function prevImg(i) { if(i.files && i.files[0]) { const r = new FileReader(); r.onload = e => { rcptBase64 = e.target.result; document.getElementById('rcg-preview').src = rcptBase64; document.getElementById('rcg-preview').style.display = 'block'; }; r.readAsDataURL(i.files[0]); } }
+    
+    async function confirmRcg() {
+        if(!selRcgAmtVal || !selRcgNetVal || !rcptBase64) return showAlert("أكمل البيانات");
+        const msg = `📥 شحن جديد: ${userEmail} مبلغ ${selRcgAmtVal}$`;
+        const fd = new FormData(); fd.append("chat_id", CHAT_ID); fd.append("caption", msg); fd.append("photo", dataURItoBlob(rcptBase64), "rcpt.jpg");
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, { method: 'POST', body: fd });
+        await addNotif('recharge', selRcgAmtVal, "طلب شحن قيد المراجعة");
+        showAlert("طلبك قيد المراجعة!"); closeSheet('recharge');
+    }
+
+    async function confirmWth() {
+        const addr = document.getElementById('wth-addr').value, amt = document.getElementById('wth-amt').value, sec = document.getElementById('wth-sec').value;
+        if(!addr || !amt || !selWthNetVal) return showAlert("أكمل البيانات واختبر الشبكة");
+        
+        // 1. فحص الحد الأدنى
+        if(parseFloat(amt) < 2) return showAlert("الحد الأدنى للسحب هو 2 دولار");
+        
+        // 2. فحص الـ 24 ساعة (مرة واحدة يومياً)
+        const lastWth = userData.lastWithdrawalTime || 0;
+        if(Date.now() - lastWth < 24 * 60 * 60 * 1000) return showAlert("يمكنك السحب مرة واحدة كل 24 ساعة فقط");
+
+        // 3. فحص كود الأمان والرصيد
+        if(sec !== userData.securityCode) return showAlert("كود السحب خطأ");
+        if(parseFloat(amt) > parseFloat(userData.assetsBalance)) return showAlert("الرصيد غير كافٍ");
+
+        // 4. تنفيذ السحب وتحديث البيانات
+        const updates = { 
+            assetsBalance: parseFloat(userData.assetsBalance) - parseFloat(amt),
+            lastWithdrawalTime: Date.now()
+        };
+        
+        // حفظ العنوان وقفله للأبد إذا كان أول مرة
+        if(!userData.fixedWithdrawAddress) {
+            updates.fixedWithdrawAddress = addr;
+        }
+
+        const msg = `📤 طلب سحب جديد:\nالمستخدم: ${userEmail}\nالمبلغ: ${amt}$\nالشبكة: ${selWthNetVal}\nالعنوان: ${addr}`;
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ chat_id: CHAT_ID, text: msg }) 
+        });
+
+        await database.ref('users/' + userEmail.replace(/\./g, '_')).update(updates);
+        await addNotif('withdraw', -amt, "طلب سحب فوري");
+        showAlert("تم إرسال طلب السحب بنجاح!"); 
+        closeSheet('withdraw');
+    }
+
+    function updateTeamStats() {
+        document.getElementById('g1-reg').innerText = userData.g1RegCount || 0;
+        document.getElementById('g1-act').innerText = userData.g1ActCount || 0;
+        document.getElementById('g1-profit').innerText = (userData.g1Profit || 0).toFixed(4);
+        document.getElementById('g2-reg').innerText = userData.g2RegCount || 0;
+        document.getElementById('g2-act').innerText = userData.g2ActCount || 0;
+        document.getElementById('g2-profit').innerText = (userData.g2Profit || 0).toFixed(4);
+        document.getElementById('g3-reg').innerText = userData.g3RegCount || 0;
+        document.getElementById('g3-act').innerText = userData.g3ActCount || 0;
+        document.getElementById('g3-profit').innerText = (userData.g3Profit || 0).toFixed(4);
+    }
+
+    function switchTab(t, el) { 
+        document.querySelectorAll('.page-content > div').forEach(d => d.style.display = 'none'); 
+        document.getElementById('section-' + t).style.display = 'block'; 
+        if(el && el.classList.contains('nav-item')) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active')); 
+            el.classList.add('active'); 
+        }
+    }
+    function openSheet(id) { document.getElementById(id + '-overlay').style.display = 'flex'; }
+    function closeSheet(id) { document.getElementById(id + '-overlay').style.display = 'none'; }
+    function handleLogout() { auth.signOut().then(() => location.reload()); }
+    function dataURItoBlob(d) { var b = atob(d.split(',')[1]), m = d.split(',')[0].split(':')[1].split(';')[0], ab = new ArrayBuffer(b.length), ia = new Uint8Array(ab); for(var i=0; i<b.length; i++) ia[i]=b.charCodeAt(i); return new Blob([ab], {type:m}); }
+</script>
+</body>
+</html>
